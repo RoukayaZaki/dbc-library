@@ -1,0 +1,13 @@
+name: old_values_regression
+publish_to: none
+environment:
+  sdk: '>=3.8.0 <4.0.0'
+dependencies:
+  design_by_contract:
+    path: ../..
+dev_dependencies:
+  build_runner: 2.4.15
+dependency_overrides:
+  analyzer: 7.3.0
+  source_gen: 2.0.0
+  dart_style: 3.0.1
