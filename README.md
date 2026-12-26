@@ -109,7 +109,10 @@ Use `old(fieldName)` inside postconditions to refer to values **before** method 
 })
 ```
 
-> Note: Only simple fields are supported for `old()` access.
+Use a direct field or getter reference in `old()`. With assertions enabled, the generated method
+captures each referenced value once after entry checks and before the call. Lists, maps and sets
+receive shallow copies. With assertions disabled, the method skips snapshot allocation and getter
+reads. Regenerate existing wrappers with build_runner to pick up this behavior.
 
 ---
 

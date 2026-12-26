@@ -253,9 +253,19 @@ String _generateExecutable<T extends ExecutableElement>(
     }
   }
 
-  final captureOldValues = oldExpressions.map((expr) {
+  // Only postconditions read old(). Keep allocation and all getter reads
+  // inside the same assertion, before the original method mutates its fields.
+  final snapshots = oldExpressions.map((expr) {
     return '_captureValue(_\$oldValues, \'$expr\', $expr);';
   }).join('\n');
+  final captureOldValues = oldExpressions.isEmpty
+      ? ''
+      : '''
+      assert(() {
+        _\$oldValues = <String, dynamic>{};
+        $snapshots
+        return true;
+      }());''';
 
   String typeParams = '';
   if (executable.typeParameters.isNotEmpty) {
@@ -265,7 +275,7 @@ String _generateExecutable<T extends ExecutableElement>(
   final isMethod = executable is MethodElement;
 
   final oldFun = '''
-      final Map<String, dynamic> _\$oldValues = {};
+      late final Map<String, dynamic> _\$oldValues;
       dynamic old(String expression) {
         if (!_\$oldValues.containsKey(expression)) {
           throw StateError('No value captured for expression: \$expression');
@@ -281,11 +291,11 @@ String _generateExecutable<T extends ExecutableElement>(
       ${isMethod && oldExpressions.isNotEmpty ? oldFun : ''}
       ${classInvariants != null ? _generateChecks(classInvariants) : ''}
       ${_generateChecks(preconditions)}
-      ${oldExpressions.isNotEmpty ? captureOldValues : ''}
+      $captureOldValues
       final result = ${executable.isAsynchronous ? 'await' : ''} ${isMethod ? 'super.' : ''}${executable.name}(${paramsAndArgs.$2});
       ${_generatePostconditionChecks(postconditions)}
       ${classInvariants != null ? _generateChecks(classInvariants) : ''}
-      return result ${executable.returnType is VoidType ? '' : 'as ${executable.returnType}'};
+      return result ${executable.isAsynchronous || executable.returnType is VoidType ? '' : 'as ${executable.returnType}'};
     }
     ''';
 
